@@ -216,9 +216,23 @@ def predict_conformal(df, pred_column, true_column=None,
     conformity_scores = mapie._mapie_regressor.conformity_scores_
     conformity_scores = conformity_scores[~np.isnan(conformity_scores)]
     
-    # Get alpha
-    confidence_level = mapie.confidence_level if hasattr(mapie, 'confidence_level') else 0.9
-    alpha = 1 - confidence_level
+    # Get alpha. MAPIE >= 1.x SplitConformalRegressor exposes the private
+    # _alphas and no longer guarantees a public confidence_level attribute.
+    # The old `hasattr(...) else 0.9` fallback silently calibrated EVERY
+    # model at 90% regardless of the trained alpha (found 2026-12-09).
+    # Resolve explicitly; never degrade silently.
+    alphas = getattr(mapie, "_alphas", None)
+    if alphas is not None and len(alphas) == 1:
+        alpha = float(alphas[0])
+    elif getattr(mapie, "confidence_level", None) is not None:
+        alpha = 1 - float(mapie.confidence_level)
+    else:
+        alpha = 0.1
+        logger.warning(
+            f"{tag}\tcould not resolve alpha from the saved conformal "
+            f"predictor; falling back to alpha=0.1 — intervals may not "
+            f"match the trained confidence level"
+        )
     
     # Compute quantile once
     n = len(conformity_scores)
