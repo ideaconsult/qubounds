@@ -17,7 +17,9 @@ def init_cache(db_path="ecfp_cache.db"):
     global _cached_conn
     with _conn_lock:
         if _cached_conn is None:
-            _cached_conn = sqlite3.connect(db_path)
+            # None (the default in train_conformal_regression) means an
+            # ephemeral in-memory cache, not a crash in sqlite3.connect.
+            _cached_conn = sqlite3.connect(":memory:" if db_path is None else db_path)
             c = _cached_conn.cursor()
             c.execute('''
                 CREATE TABLE IF NOT EXISTS ecfp_cache (

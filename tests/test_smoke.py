@@ -2,7 +2,8 @@
 
 Deliberately tiny and hermetic: synthetic data, in-memory ECFP cache
 (init_cache(None) -> sqlite :memory:), no network, no Zenodo/VEGA files.
-These pin the API shape that qubounds-evidence consumes.
+These pin the public API shape and guard against accidental breakage of
+the documented entry points.
 """
 
 import numpy as np
@@ -38,7 +39,9 @@ def _make_df(n, seed):
             "ID": [f"SMOKE_{i:04d}" for i in range(n)],
             "Exp": y,
             "Pred": pred,
-            "residuals": y - pred,
+            # production semantics (tasks/mapie.py): residuals are ABSOLUTE
+            # |Exp - Pred| — the sigma model regresses the error scale.
+            "residuals": np.abs(y - pred),
             "ADI": rng.uniform(0, 1, n),
         }
     )
