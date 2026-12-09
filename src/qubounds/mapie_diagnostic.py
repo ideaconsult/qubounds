@@ -306,13 +306,18 @@ def make_sigma_model(ncm):
     elif ncm == "rlgbmecfp":    
         return LGBMRegressor(
             objective="huber",
+            random_state=42,
+            deterministic=True,       # reproducible split-finding across threads
+            force_row_wise=True,
             #early_stopping_rounds=50
         )            
     elif ncm == "clgbmecfp":
         return ShapeSafeLGBMClassifier(
             objective="multiclass",
-            random_state=42
-        )        
+            random_state=42,
+            deterministic=True,
+            force_row_wise=True
+        ) 
     elif ncm == "rnrecfp":
         return RadiusNeighborsRegressor(
             radius=0.3,
@@ -375,7 +380,8 @@ def make_sigma_model(ncm):
         )        
     elif ncm == "crfecfp":
         return RandomForestClassifier(
-            n_estimators=100, class_weight='balanced'
+            n_estimators=100, class_weight='balanced',
+            random_state=42,
             #max_features='sqrt' # Less features per split
         )
     elif ncm == "cmlpecfp":

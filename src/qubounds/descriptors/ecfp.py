@@ -10,16 +10,26 @@ import re
 
 _conn_lock = threading.Lock()
 _cached_conn = None
+_cached_path = None
 
 logger = logging.getLogger(__name__)
 
 def init_cache(db_path="ecfp_cache.db"):
-    global _cached_conn
+    global _cached_conn, _cached_path
     with _conn_lock:
-        if _cached_conn is None:
+        target = ":memory:" if db_path is None else db_path
+        # Re-connect when the path changes: a stale singleton would silently
+        # run a second model's build against the first model's cache file.
+        if _cached_conn is None or _cached_path != target:
+            if _cached_conn is not None:
+                try:
+                    _cached_conn.close()
+                except sqlite3.ProgrammingError:
+                    pass
             # None (the default in train_conformal_regression) means an
             # ephemeral in-memory cache, not a crash in sqlite3.connect.
-            _cached_conn = sqlite3.connect(":memory:" if db_path is None else db_path)
+            _cached_conn = sqlite3.connect(target)
+            _cached_path = target
             c = _cached_conn.cursor()
             c.execute('''
                 CREATE TABLE IF NOT EXISTS ecfp_cache (
@@ -72,7 +82,7 @@ def smiles_to_ecfp_cached(smiles: str, radius: int = 4, n_bits: int = 2048, conn
 
     # Compute ECFP
     bit_vect = AllChem.GetMorganFingerprintAsBitVect(mol, radius=radius, nBits=n_bits)
-    arr = np.zeros((n_bits,), dtype=int)
+    arr = np.zeros((n_bits,), dtype=np.int8)   # same dtype as the cache-hit path
     AllChem.DataStructs.ConvertToNumpyArray(bit_vect, arr)
 
     # Cache result
