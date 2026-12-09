@@ -1,11 +1,12 @@
 [project]
 name = "qubounds"
 version = "0.1.0"
-description = ""
+description = "Adaptive conformal prediction and exchangeability diagnostics for QSAR models"
 authors = [
     {name = "vedina",email = "jeliazkova.nina@gmail.com"}
 ]
-license = {text = "MIT"}
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -38,7 +39,15 @@ dependencies = [
 # gradient-boosting runtime to use the calibration layer.
 tutorial = ["catboost>=1.2.10"]
 
+[project.urls]
+Repository = "https://github.com/ideaconsult/qubounds"
+Issues = "https://github.com/ideaconsult/qubounds/issues"
+
+[dependency-groups]
+test = ["pytest>=9.2,<10"]
+release = ["poetry-core==2.5.0", "twine==7.0.0"]
+workflow-lint = ["zizmor==1.33.1"]
 
 [build-system]
-requires = ["poetry-core>=2.0.0,<3.0.0"]
+requires = ["poetry-core>=2.2.0,<3.0.0"]
 build-backend = "poetry.core.masonry.api"
