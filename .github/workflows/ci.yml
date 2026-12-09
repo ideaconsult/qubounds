@@ -89,12 +89,12 @@ jobs:
           checksum: ${{ env.UV_CHECKSUM }}
           python-version: '3.12'
           enable-cache: false
-      - name: Build sdist and wheel with the locked backend
+      - name: Build sdist and wheel with the bundled uv backend
         run: |
           uv sync --locked --no-build --only-group release
           SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
           export SOURCE_DATE_EPOCH
-          uv build --no-build-isolation --python .venv/bin/python --out-dir "$RUNNER_TEMP/dist"
+          uv build --offline --out-dir "$RUNNER_TEMP/dist"
       - name: Validate both distributions
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
