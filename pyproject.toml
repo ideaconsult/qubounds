@@ -1,13 +1,29 @@
 [project]
 name = "qubounds"
 version = "0.1.0"
-description = ""
+description = "Adaptive conformal prediction for QSAR: model-agnostic uncertainty quantification, conformal classification sets and exchangeability diagnostics"
 authors = [
-    {name = "vedina",email = "jeliazkova.nina@gmail.com"}
+    {name = "Nina Jeliazkova", email = "jeliazkova.nina@gmail.com"}
 ]
-license = {text = "MIT"}
+maintainers = [
+    {name = "IdeaConsult", email = "info@idea-consult.com"}
+]
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 readme = "README.md"
 requires-python = ">=3.12"
+keywords = [
+    "conformal-prediction", "qsar", "uncertainty-quantification",
+    "cheminformatics", "quantile-bounds", "risk-assessment"
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: Chemistry"
+]
 dependencies = [
     "ploomber (>=0.23.3,<0.24.0)",
     "pandas (>=2.3.1,<3.0.0)",
@@ -37,6 +53,17 @@ dependencies = [
 # it. Keeping it in the core set made every consumer of the library install a
 # gradient-boosting runtime to use the calibration layer.
 tutorial = ["catboost>=1.2.10"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.2,<10.0.0",
+    "mcp>=1.26.0,<2.0.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/ideaconsult/qubounds"
+Repository = "https://github.com/ideaconsult/qubounds"
+Issues = "https://github.com/ideaconsult/qubounds/issues"
 
 
 [build-system]

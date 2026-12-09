@@ -1,4 +1,4 @@
-![QU-bounds logo](logo.svg)
+![QU-bounds logo](https://github.com/ideaconsult/qubounds/raw/main/logo.svg)
 
 # QU-bounds: Conformal Prediction for QSAR Models
 
@@ -94,7 +94,7 @@ qubounds_clean/
 
 The adaptive variant achieves molecule-specific interval widths: wider for structurally novel compounds, narrower for well-represented chemical space.
 
-![FATHEAD_EPA](regression_demo.png "VEGA QSAR model for Fathead Minnow LC50 96h (from EPA T.E.S.T software) FATHEAD_EPA")
+![FATHEAD_EPA](https://github.com/ideaconsult/qubounds/raw/main/regression_demo.png "VEGA QSAR model for Fathead Minnow LC50 96h (from EPA T.E.S.T software) FATHEAD_EPA")
 
 ### Classification
 
@@ -116,7 +116,7 @@ P_pseudo(class=j | x, ŷ) = P(distance = |j − ŷ| | x)
 | **Coverage guarantee** | Marginal coverage ≥ 1−α |
 | **Efficiency metric** | Mean set size; singleton rate (fraction of size=1 sets) |
 
-![FISH_IRFMN](classification_demo.png "VEGA QSAR classification model for fish acute (LC50) toxicity FISH_IRFMN")
+![FISH_IRFMN](https://github.com/ideaconsult/qubounds/raw/main/classification_demo.png "VEGA QSAR classification model for fish acute (LC50) toxicity FISH_IRFMN")
 
 ### Toxicity Classes
 
@@ -328,11 +328,11 @@ The coverage guarantee holds under the **exchangeability assumption**: calibrati
 
 These diagnostics are computed automatically in all tutorial and full pipeline tasks.
 
-![FATHEAD_EPA_exchtest](regression_exchangeability.png "Exchangeability tests for VEGA QSAR model for Fathead Minnow LC50 96h (from EPA T.E.S.T software) FATHEAD_EPA")
+![FATHEAD_EPA_exchtest](https://github.com/ideaconsult/qubounds/raw/main/regression_exchangeability.png "Exchangeability tests for VEGA QSAR model for Fathead Minnow LC50 96h (from EPA T.E.S.T software) FATHEAD_EPA")
 
-![FISH_IRFMN_exchtest](classification_exchangeability.png "Exchangeability tests for VEGA QSAR classification model for fish acute (LC50) toxicity FISH_IRFMN")
+![FISH_IRFMN_exchtest](https://github.com/ideaconsult/qubounds/raw/main/classification_exchangeability.png "Exchangeability tests for VEGA QSAR classification model for fish acute (LC50) toxicity FISH_IRFMN")
 
-![FISH_IRFMN_exchtestc](classification_exchangeability_classwise.png "Classwise Exchangeability tests for VEGA QSAR classification model for fish acute (LC50) toxicity FISH_IRFMN")
+![FISH_IRFMN_exchtestc](https://github.com/ideaconsult/qubounds/raw/main/classification_exchangeability_classwise.png "Classwise Exchangeability tests for VEGA QSAR classification model for fish acute (LC50) toxicity FISH_IRFMN")
 
 ---
 

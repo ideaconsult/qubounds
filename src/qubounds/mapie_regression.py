@@ -297,9 +297,6 @@ def predict_conformal(df, pred_column, true_column=None,
         y_pi_lower = y_pred_chunk - quantile * sigma_safe
         y_pi_upper = y_pred_chunk + quantile * sigma_safe
         
-        print(y_pred_chunk, y_pred)
-        print(y_pi_lower, y_pi_upper, y_pis)
-
         # Interval widths
         interval_widths_chunk = y_pi_upper - y_pi_lower
         all_interval_widths.extend(interval_widths_chunk)
