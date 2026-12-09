@@ -3,10 +3,10 @@ revision = 5
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
-    "python_full_version == '3.14.*' and platform_python_implementation != 'PyPy'",
-    "python_full_version < '3.14' and platform_python_implementation != 'PyPy'",
     "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
+    "python_full_version == '3.14.*' and platform_python_implementation != 'PyPy'",
     "python_full_version == '3.14.*' and platform_python_implementation == 'PyPy'",
+    "python_full_version < '3.14' and platform_python_implementation != 'PyPy'",
     "python_full_version < '3.14' and platform_python_implementation == 'PyPy'",
 ]
 
@@ -2585,15 +2585,6 @@ wheels = [
 ]
 
 [[package]]
-name = "poetry-core"
-version = "2.5.0"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/42/b5/50f1fda26c4fe5b1d6ce5cdf0391bdfa1ca12fdcb8ad68344d5cf678fc90/poetry_core-2.5.0.tar.gz", hash = "sha256:81d04c9253b19d0604718268d781867c8f7b2128e5b25bbf1e84141eec6b89c4", size = 455721, upload-time = "2026-09-19T17:47:10.23Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/b7/25/7ed0a2ea4fe12f7fd0394387b5debbcd6fdbd06e5ac9daab96ba11471da8/poetry_core-2.5.0-py3-none-any.whl", hash = "sha256:98ee465b66f7e14bb9fbe68fb5e00d0cff184f036993ec94610ae4b5612f3add", size = 413562, upload-time = "2026-09-19T17:47:08.728Z" },
-]
-
-[[package]]
 name = "posthog"
 version = "8.15.5"
 source = { registry = "https://pypi.org/simple" }
@@ -3175,7 +3166,6 @@ tutorial = [
 
 [package.dev-dependencies]
 release = [
-    { name = "poetry-core" },
     { name = "twine" },
 ]
 test = [
@@ -3205,10 +3195,7 @@ requires-dist = [
 provides-extras = ["tutorial"]
 
 [package.metadata.requires-dev]
-release = [
-    { name = "poetry-core", specifier = "==2.5.0" },
-    { name = "twine", specifier = "==7.0.0" },
-]
+release = [{ name = "twine", specifier = "==7.0.0" }]
 test = [{ name = "pytest", specifier = ">=9.2,<10" }]
 workflow-lint = [{ name = "zizmor", specifier = "==1.33.1" }]
 

@@ -9,6 +9,13 @@ license = "Apache-2.0"
 license-files = ["LICENSE"]
 readme = "README.md"
 requires-python = ">=3.12"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+]
 dependencies = [
     "ploomber (>=0.23.3,<0.24.0)",
     "pandas (>=2.3.1,<3.0.0)",
@@ -45,9 +52,9 @@ Issues = "https://github.com/ideaconsult/qubounds/issues"
 
 [dependency-groups]
 test = ["pytest>=9.2,<10"]
-release = ["poetry-core==2.5.0", "twine==7.0.0"]
+release = ["twine==7.0.0"]
 workflow-lint = ["zizmor==1.33.1"]
 
 [build-system]
-requires = ["poetry-core>=2.2.0,<3.0.0"]
-build-backend = "poetry.core.masonry.api"
+requires = ["uv_build>=0.13.13,<0.14"]
+build-backend = "uv_build"
