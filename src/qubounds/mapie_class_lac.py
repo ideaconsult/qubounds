@@ -467,23 +467,6 @@ def predict_conformal_classifier_chunked(
             )
 
 
-def _class_as_number_or_str(c):
-    """Format a class label for the Prediction_Set column.
-
-    Numeric classes keep the historical int/float conversion (downstream
-    code parses these with eval()); non-numeric labels such as
-    'active'/'inactive' pass through unchanged — the previous inline
-    int(c) raised ValueError for them, breaking every hard-label model
-    with string classes.
-    """
-    try:
-        f = float(c)
-    except (TypeError, ValueError):
-        return str(c)
-    i = int(f)
-    return i if i == f else f
-
-
 def predict_conformal_classifier_hard_chunked(
     df,
     pred_column,
@@ -675,7 +658,7 @@ def predict_conformal_classifier_hard_chunked(
             f"{tag}_probs_zero_distance": ncm_probs_zero,    # P(distance=0) - NEW
             "Set_Size": set_sizes,
             "Prediction_Set": [
-                str([_class_as_number_or_str(c) for c in s])
+                str([int(c) if c == int(c) else float(c) for c in s])
                 for s in pred_sets_original
             ],
             "In_Coverage": coverage_full if has_true else None,
