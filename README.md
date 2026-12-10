@@ -1,4 +1,4 @@
-![QU-bounds logo](https://github.com/ideaconsult/qubounds/raw/main/logo.svg)
+![QU-bounds logo](https://raw.githubusercontent.com/ideaconsult/qubounds/main/logo.svg)
 
 # QU-bounds: Conformal Prediction for QSAR Models
 
@@ -94,7 +94,7 @@ qubounds_clean/
 
 The adaptive variant achieves molecule-specific interval widths: wider for structurally novel compounds, narrower for well-represented chemical space.
 
-![FATHEAD_EPA](https://github.com/ideaconsult/qubounds/raw/main/regression_demo.png "VEGA QSAR model for Fathead Minnow LC50 96h (from EPA T.E.S.T software) FATHEAD_EPA")
+![FATHEAD_EPA](https://raw.githubusercontent.com/ideaconsult/qubounds/main/regression_demo.png "VEGA QSAR model for Fathead Minnow LC50 96h (from EPA T.E.S.T software) FATHEAD_EPA")
 
 ### Classification
 
@@ -116,7 +116,7 @@ P_pseudo(class=j | x, ŷ) = P(distance = |j − ŷ| | x)
 | **Coverage guarantee** | Marginal coverage ≥ 1−α |
 | **Efficiency metric** | Mean set size; singleton rate (fraction of size=1 sets) |
 
-![FISH_IRFMN](https://github.com/ideaconsult/qubounds/raw/main/classification_demo.png "VEGA QSAR classification model for fish acute (LC50) toxicity FISH_IRFMN")
+![FISH_IRFMN](https://raw.githubusercontent.com/ideaconsult/qubounds/main/classification_demo.png "VEGA QSAR classification model for fish acute (LC50) toxicity FISH_IRFMN")
 
 ### Toxicity Classes
 
@@ -162,14 +162,25 @@ The sigma/NCM model is specified by a code string in the pipeline configuration:
 
 ## Installation
 
-Requires Python ≥ 3.12. Dependencies are managed with UV.
+Install the published library with `pip install qubounds` (Python 3.12 or later).
+To run the tutorial from a source checkout, install the tutorial extra:
 
 ```bash
-git clone <repository_url>
+git clone https://github.com/ideaconsult/qubounds.git
 cd qubounds
+uv sync --locked --extra tutorial
 ```
 
-Key dependencies: `mapie`, `scikit-learn`, `lightgbm`, `catboost`, `mord`, `rdkit`, `ploomber`, `pandas`, `plotly`, `statsmodels`.
+### Publishing a release
+
+Merge the version change to `main` through a PR with a passing **CI gate**.
+Create a stable GitHub release tagged `vX.Y.Z` at that verified commit, with
+`X.Y.Z` matching the version in `pyproject.toml`. Publishing the GitHub release
+starts the PyPI workflow. The workflow checks the tag and both distributions,
+runs the tests against the built wheel, and uploads the verified files using
+the `pypi` environment and Trusted Publishing. Prereleases and tag pushes alone
+do not publish to PyPI.
+
 
 ---
 
@@ -180,7 +191,7 @@ The tutorial pipeline demonstrates the full CP workflow on public and bundled da
 ### Run
 
 ```bash
-ploomber build --entry-point pipeline.tutorial.yaml --env-file env.tutorial.yaml
+uv run --locked --extra tutorial ploomber build --entry-point pipeline.tutorial.yaml --env-file env.tutorial.yaml
 ```
 
 Output notebooks and Excel files are written to `products/tutorial/`.
@@ -328,11 +339,11 @@ The coverage guarantee holds under the **exchangeability assumption**: calibrati
 
 These diagnostics are computed automatically in all tutorial and full pipeline tasks.
 
-![FATHEAD_EPA_exchtest](https://github.com/ideaconsult/qubounds/raw/main/regression_exchangeability.png "Exchangeability tests for VEGA QSAR model for Fathead Minnow LC50 96h (from EPA T.E.S.T software) FATHEAD_EPA")
+![FATHEAD_EPA_exchtest](https://raw.githubusercontent.com/ideaconsult/qubounds/main/regression_exchangeability.png "Exchangeability tests for VEGA QSAR model for Fathead Minnow LC50 96h (from EPA T.E.S.T software) FATHEAD_EPA")
 
-![FISH_IRFMN_exchtest](https://github.com/ideaconsult/qubounds/raw/main/classification_exchangeability.png "Exchangeability tests for VEGA QSAR classification model for fish acute (LC50) toxicity FISH_IRFMN")
+![FISH_IRFMN_exchtest](https://raw.githubusercontent.com/ideaconsult/qubounds/main/classification_exchangeability.png "Exchangeability tests for VEGA QSAR classification model for fish acute (LC50) toxicity FISH_IRFMN")
 
-![FISH_IRFMN_exchtestc](https://github.com/ideaconsult/qubounds/raw/main/classification_exchangeability_classwise.png "Classwise Exchangeability tests for VEGA QSAR classification model for fish acute (LC50) toxicity FISH_IRFMN")
+![FISH_IRFMN_exchtestc](https://raw.githubusercontent.com/ideaconsult/qubounds/main/classification_exchangeability_classwise.png "Classwise Exchangeability tests for VEGA QSAR classification model for fish acute (LC50) toxicity FISH_IRFMN")
 
 ---
 
