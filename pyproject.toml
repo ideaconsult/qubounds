@@ -3,18 +3,29 @@ name = "qubounds"
 version = "0.1.0"
 description = "Adaptive conformal prediction and exchangeability diagnostics for QSAR models"
 authors = [
-    {name = "vedina",email = "jeliazkova.nina@gmail.com"}
+    {name = "Nina Jeliazkova", email = "jeliazkova.nina@gmail.com"}
+]
+maintainers = [
+    {name = "Ideaconsult Ltd.", email = "support@ideaconsult.net"}
 ]
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 readme = "README.md"
 requires-python = ">=3.12"
+keywords = [
+    "conformal-prediction", "qsar", "uncertainty-quantification",
+    "cheminformatics", "quantile-bounds", "risk-assessment",
+]
 classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
     "Programming Language :: Python :: 3.15",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: Chemistry",
 ]
 dependencies = [
     "ploomber (>=0.23.3,<0.24.0)",
@@ -47,6 +58,7 @@ dependencies = [
 tutorial = ["catboost>=1.2.10"]
 
 [project.urls]
+Homepage = "https://github.com/ideaconsult/qubounds"
 Repository = "https://github.com/ideaconsult/qubounds"
 Issues = "https://github.com/ideaconsult/qubounds/issues"
 
