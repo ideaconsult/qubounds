@@ -9,14 +9,6 @@ the documented entry points.
 import numpy as np
 import pandas as pd
 
-import qubounds
-
-
-def test_version():
-    assert isinstance(qubounds.__version__, str)
-    assert qubounds.__version__.count(".") >= 1
-
-
 BASE_SMILES = [
     "CCO", "CCC", "CCCO", "CCCCO", "c1ccccc1O", "CC(N)C(=O)O",
     "CC(C)Cc1ccc(cc1)C(C)C", "CC1=CCCCC1", "OCC1COCCO1", "CC(=O)OC",

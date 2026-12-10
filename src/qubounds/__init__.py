@@ -14,4 +14,9 @@ predictions, it does not run VEGA):
 - qubounds.mapie_diagnostic (exchangeability tests, coverage sweeps, AD correlation)
 """
 
-__version__ = "0.1.0"
+from importlib import metadata as _metadata
+
+try:
+    __version__ = _metadata.version("qubounds")
+except _metadata.PackageNotFoundError:
+    __version__ = "0+unknown"

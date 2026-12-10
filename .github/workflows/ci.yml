@@ -1,20 +1,166 @@
 name: CI
 
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
-  pull_request:
+  workflow_call:
+    outputs:
+      artifact-id:
+        description: Distributions built and tested in this run
+        value: ${{ jobs.build.outputs.artifact-id }}
+
+permissions: {}
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  UV_VERSION: '0.13.13'
+  UV_CHECKSUM: f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        python-version: ["3.12", "3.13"]
+  quality:
+    name: Workflow and dependency checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: ${{ matrix.python-version }}
-      - run: uv sync --frozen
-      - run: uv run pytest tests -v
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          checksum: ${{ env.UV_CHECKSUM }}
+          python-version: '3.12'
+          enable-cache: false
+      - name: Validate workflow syntax and shell commands
+        env:
+          ACTIONLINT_VERSION: '1.7.12'
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          archive="$RUNNER_TEMP/actionlint.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" -o "$archive"
+          echo "$ACTIONLINT_SHA256  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
+          command -v shellcheck
+          "$RUNNER_TEMP/actionlint"
+      - name: Install locked workflow tooling
+        run: uv sync --locked --no-build --only-group workflow-lint
+      - name: Audit GitHub Actions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .venv/bin/zizmor --persona auditor --strict-collection .
+      - name: Audit locked dependencies
+        run: uv audit --locked
+
+  build:
+    name: Build and verify distributions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: ${{ github.event_name == 'release' && '0' || '1' }}
+      - name: Check release tag and main ancestry
+        if: github.event_name == 'release'
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          [[ "$GITHUB_REF" == "refs/tags/$RELEASE_TAG" ]]
+          [[ "$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}")" == "$GITHUB_SHA" ]]
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main; then
+            echo "Release commit $GITHUB_SHA is outside main history." >&2
+            exit 1
+          fi
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          checksum: ${{ env.UV_CHECKSUM }}
+          python-version: '3.12'
+          enable-cache: false
+      - name: Build sdist and wheel with the bundled uv backend
+        run: |
+          uv sync --locked --no-build --only-group release
+          SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          export SOURCE_DATE_EPOCH
+          uv build --offline --out-dir "$RUNNER_TEMP/dist"
+      - name: Validate both distributions
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          .venv/bin/twine check --strict "$RUNNER_TEMP"/dist/*
+          .venv/bin/python .github/scripts/check_dist.py "$RUNNER_TEMP/dist"
+          sha256sum "$RUNNER_TEMP"/dist/*.whl "$RUNNER_TEMP"/dist/*.tar.gz
+      - name: Upload verified distributions
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: distributions-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/dist/*.whl
+            ${{ runner.temp }}/dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  test:
+    name: Installed wheel (Python ${{ matrix.python }})
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12', '3.13', '3.14', '3.15']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          checksum: ${{ env.UV_CHECKSUM }}
+          python-version: ${{ matrix.python }}
+          enable-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/dist
+      - name: Install locked dependencies and the built wheel
+        env:
+          # Python 3.15 currently builds pandas and statsmodels from source.
+          UV_CONCURRENT_BUILDS: '1'
+        run: |
+          uv sync --locked --no-install-project --group test
+          uv pip install --python .venv/bin/python --no-deps "$RUNNER_TEMP"/dist/*.whl
+          uv pip check --python .venv/bin/python
+      - name: Run tests outside the checkout
+        working-directory: ${{ runner.temp }}
+        env:
+          MPLBACKEND: Agg
+        run: '"$GITHUB_WORKSPACE/.venv/bin/python" -I -m pytest --import-mode=importlib -ra "$GITHUB_WORKSPACE/tests"'
+
+  gate:
+    name: CI gate
+    if: always()
+    needs: [quality, build, test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require every check to pass
+        env:
+          PASSED: ${{ needs.quality.result == 'success' && needs.build.result == 'success' && needs.test.result == 'success' }}
+        run: test "$PASSED" = true
