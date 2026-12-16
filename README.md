@@ -2,7 +2,7 @@
 
 # QU-bounds: Conformal Prediction for QSAR Models
 
-A model-agnostic open-source pipeline that retrofits any QSAR model with statistically guaranteed uncertainty estimates using adaptive conformal prediction (CP). The framework produces prediction intervals for regression endpoints and prediction sets for classification endpoints at a user-specified nominal confidence level (e.g. 90%), without retraining the underlying model.
+QU-bounds is a Python library and set of pipelines for quantifying uncertainty in QSAR predictions using adaptive conformal prediction (CP).
 
 ## Related Publication
 
@@ -12,23 +12,103 @@ Jeliazkova, N.; Kochev, N.; Iliev, L.; Jeliazkov, V. **Beyond Heuristics: A Mode
 
 ## Overview
 
-Traditional QSAR Applicability Domain (AD) methods output heuristic similarity scores without formal statistical guarantees. QU-bounds wraps any existing QSAR model as a **calibration layer**: given only the model's predictions and a calibration set, it derives intervals or label sets with guaranteed marginal coverage under the exchangeability assumption.
+QU-bounds adds a **calibration layer** to an existing QSAR model. It uses precomputed predictions and experimental measurements to produce prediction intervals for regression or sets of possible labels for classification.
 
 Key properties:
 
-- **No retraining required.** Only model predictions and a calibration set are needed.
-- **Statistically guaranteed coverage.** At confidence level 1−α, at least (1−α)×100% of test predictions will contain the true value, as a mathematical consequence of the rank-based calibration procedure.
+- **No retraining of the QSAR model.** Adaptive regression fits a separate model to estimate the size of prediction errors from molecular structure.
+- **Marginal coverage.** When calibration and new examples are exchangeable, split conformal prediction covers the true outcome of a new example with probability at least 1−α. Observed coverage on a finite test set can vary.
 - **Model-agnostic.** Works with regression and classification QSAR models from any platform (VEGA, OPERA, OCHEM, etc.) or trained internally.
-- **AD-aware.** Auxiliary models trained on molecular fingerprints (ECFP4) serve as nonconformity measures (NCMs); most existing AD indices can play the same role. Conformal efficiency metrics (interval width, singleton rate) correlate strongly with AD indices.
+- **Applicability domain (AD) analysis.** Compare interval widths and singleton rates with existing AD indices to see how uncertainty varies across chemical space.
 - **Hard-label classifiers supported.** A novel ordinal distance strategy generates pseudo-probabilities compatible with standard conformal methods, extending the approach to classifiers that produce only hard labels.
 - **Large-scale ready.** Validated on over 100 VEGA QSAR models spanning physicochemical, toxicity, and environmental endpoints, and demonstrated on the EPA CompTox chemical inventory.
 
 ---
 
+## Installation
+
+Install the Python library with Python 3.12 or later.
+
+```bash
+python -m pip install qubounds
+```
+
+The [changelog](https://github.com/ideaconsult/qubounds/blob/main/CHANGELOG.md) summarizes changes by version.
+The [tutorial pipeline](https://github.com/ideaconsult/qubounds#tutorial-pipeline) uses scripts and datasets from a source checkout.
+
+## Quick start with the Python API
+
+This example adds prediction intervals to three precomputed QSAR predictions.
+It uses synthetic values and runs without a repository checkout or data downloads.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import numpy as np
+import pandas as pd
+
+from qubounds.mapie_regression import predict_conformal, train_conformal_regression
+
+# Simulate predictions (Pred) and experimental measurements (Exp).
+rng = np.random.default_rng(42)
+smiles = ["C" * n + end for n in range(1, 7) for end in ("O", "N", "Cl", "F", "Br")]
+df = pd.DataFrame({"Smiles": rng.permutation(smiles), "Pred": rng.normal(size=len(smiles))})
+df["Exp"] = df["Pred"] + rng.normal(0, 0.2, len(df))
+df["residuals"] = (df["Exp"] - df["Pred"]).abs()
+
+# Fit the error model, calibrate intervals and predict on separate compounds.
+train = df.iloc[:12]
+calibration = df.iloc[12:27]
+new = df.iloc[27:][["Smiles", "Pred"]]
+
+with TemporaryDirectory() as folder:
+    model = Path(folder) / "model.pkl"
+    train_conformal_regression(
+        train, "Exp", calibration, sheet_name="Example",
+        alpha=0.1, output_model_path=model,
+    )
+    results, _, _ = predict_conformal(new, pred_column="Pred", model_path=model)
+
+print(results[["Smiles", "Pred_pred", "Pred_lower", "Pred_upper"]].round(3))
+```
+
+With `alpha=0.1`, the target marginal coverage is 90%. The interval around each
+prediction adapts to the estimated error for that compound.
+
+| Smiles | Pred_pred | Pred_lower | Pred_upper |
+|---|---:|---:|---:|
+| CN | 0.117 | −0.347 | 0.580 |
+| CCCF | 0.219 | −0.274 | 0.711 |
+| CCF | 0.871 | 0.424 | 1.319 |
+
+For your own data, supply `Smiles`, `Pred`, `Exp` and absolute `residuals` for
+training and calibration. Keep calibration compounds out of both the QSAR
+model fit and the error model fit. New compounds need only `Smiles` and `Pred`.
+
+### Python API reference
+
+Import the regression functions from `qubounds.mapie_regression`, the probability
+functions from `qubounds.mapie_class_proba` and the hard-label functions from
+`qubounds.mapie_class_lac`.
+
+| Task | Function | Purpose |
+|---|---|---|
+| Regression | [`train_conformal_regression`](https://github.com/ideaconsult/qubounds/blob/main/src/qubounds/mapie_regression.py#L51) | Fit the error model and calibrate intervals |
+| Regression | [`predict_conformal`](https://github.com/ideaconsult/qubounds/blob/main/src/qubounds/mapie_regression.py#L179) | Compute bounds for new predictions |
+| Class probabilities | [`train_conformal_classifier_proba`](https://github.com/ideaconsult/qubounds/blob/main/src/qubounds/mapie_class_proba.py#L56) | Calibrate using per-class probabilities |
+| Class probabilities | [`predict_conformal_classifier_proba`](https://github.com/ideaconsult/qubounds/blob/main/src/qubounds/mapie_class_proba.py#L191) | Generate prediction sets from probabilities |
+| Hard labels | [`train_conformal_classifier_hard`](https://github.com/ideaconsult/qubounds/blob/main/src/qubounds/mapie_class_lac.py#L201) | Learn ordinal label errors and calibrate prediction sets |
+| Hard labels | [`predict_conformal_classifier_hard_chunked`](https://github.com/ideaconsult/qubounds/blob/main/src/qubounds/mapie_class_lac.py#L470) | Generate prediction sets in batches from hard labels |
+
+---
+
 ## Repository structure
 
+See the [contributing guide](https://github.com/ideaconsult/qubounds/blob/main/CONTRIBUTING.md) for local development and testing.
+
 ```
-qubounds_clean/
+qubounds/
 ├── src/qubounds/               # Core library
 │   ├── mapie_regression.py     # Conformal regression: ExternalPredictor, train/predict functions
 │   ├── mapie_class_lac.py      # Conformal classification: NCMProbabilisticClassifier, Least Ambiguous Set-valued Classifier (LAC) wrapper
@@ -108,12 +188,12 @@ Two approaches are implemented and compared in the tutorial:
 P_pseudo(class=j | x, ŷ) = P(distance = |j − ŷ| | x)
 ```
 
-[Least Ambiguous Set-valued Classifier (LAC)](https://mapie.readthedocs.io/en/stable/examples_classification/2-advanced-analysis/plot_comp_methods_on_2d_dataset.html) is then applied to the pseudo-probabilities. **Coverage is guaranteed regardless of NCM quality**; NCM quality determines efficiency (singleton rate and mean set size).
+[Least Ambiguous Set-valued Classifier (LAC)](https://mapie.readthedocs.io/en/stable/examples_classification/2-advanced-analysis/plot_comp_methods_on_2d_dataset.html) is then applied to the pseudo-probabilities. Under exchangeability, the marginal coverage guarantee holds even with a poor NCM. NCM quality affects efficiency (singleton rate and mean set size).
 
 | Concept | Definition |
 |---|---|
 | **Prediction set** | `C(x) = {y : p̂(y\|x) ≥ 1 − q̂}` |
-| **Coverage guarantee** | Marginal coverage ≥ 1−α |
+| **Coverage guarantee** | Marginal coverage ≥ 1−α under exchangeability |
 | **Efficiency metric** | Mean set size; singleton rate (fraction of size=1 sets) |
 
 ![FISH_IRFMN](https://raw.githubusercontent.com/ideaconsult/qubounds/main/classification_demo.png "VEGA QSAR classification model for fish acute (LC50) toxicity FISH_IRFMN")
@@ -160,33 +240,17 @@ The sigma/NCM model is specified by a code string in the pipeline configuration:
 
 ---
 
-## Installation
+## Tutorial pipeline
 
-Install the published library with `pip install qubounds` (Python 3.12 or later).
-To run the tutorial from a source checkout, install the tutorial extra:
+The tutorial runs the full conformal prediction workflow on public and bundled
+datasets. Clone the repository for the pipeline definitions, tasks and data,
+then install the tutorial dependencies with [uv](https://docs.astral.sh/uv/).
 
 ```bash
 git clone https://github.com/ideaconsult/qubounds.git
 cd qubounds
 uv sync --locked --extra tutorial
 ```
-
-### Publishing a release
-
-Merge the version change to `main` through a PR with a passing **CI gate**.
-Create a stable GitHub release tagged `vX.Y.Z` at that verified commit, with
-`X.Y.Z` matching the version in `pyproject.toml`. Publishing the GitHub release
-starts the PyPI workflow. The workflow checks the tag and both distributions,
-runs the tests against the built wheel, and uploads the verified files using
-the `pypi` environment and Trusted Publishing. Prereleases and tag pushes alone
-do not publish to PyPI.
-
-
----
-
-## Quick start: tutorial pipeline
-
-The tutorial pipeline demonstrates the full CP workflow on public and bundled datasets. It is the recommended as an entry point for new readers.
 
 ### Run
 
@@ -331,13 +395,17 @@ ploomber build --entry-point pipeline.mapie.yaml --env-file env.yaml
 
 ## Exchangeability and coverage diagnostics
 
-The coverage guarantee holds under the **exchangeability assumption**: calibration and test compounds are drawn from the same input space. When this is violated (structural extrapolation), coverage may fall below the nominal level. The pipeline signals this through:
+The coverage guarantee assumes **exchangeability**. Reordering the calibration
+and test examples (compounds together with their outcomes) should leave their
+joint distribution unchanged. A shift in chemical space can violate this
+assumption and reduce coverage. The pipeline provides several diagnostics.
 
-- widening prediction intervals or shrinking singleton rates for out-of-domain compounds,
-- Kolmogorov-Smirnov tests comparing calibration and test nonconformity score distributions,
-- conformal p-value uniformity tests (p-values should be uniform under exchangeability).
+- Changes in interval widths or singleton rates for out-of-domain compounds
+- Kolmogorov-Smirnov tests comparing calibration and test nonconformity score distributions
+- Conformal p-value uniformity tests
 
-These diagnostics are computed automatically in all tutorial and full pipeline tasks.
+These diagnostics can flag differences between datasets. Passing them does
+not establish exchangeability.
 
 ![FATHEAD_EPA_exchtest](https://raw.githubusercontent.com/ideaconsult/qubounds/main/regression_exchangeability.png "Exchangeability tests for VEGA QSAR model for Fathead Minnow LC50 96h (from EPA T.E.S.T software) FATHEAD_EPA")
 

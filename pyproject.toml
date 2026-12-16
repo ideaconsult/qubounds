@@ -61,6 +61,7 @@ tutorial = ["catboost>=1.2.10"]
 Homepage = "https://github.com/ideaconsult/qubounds"
 Repository = "https://github.com/ideaconsult/qubounds"
 Issues = "https://github.com/ideaconsult/qubounds/issues"
+Changelog = "https://github.com/ideaconsult/qubounds/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 test = ["pytest>=9.2,<10"]
