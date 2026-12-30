@@ -69,5 +69,5 @@ release = ["twine==7.0.0"]
 workflow-lint = ["zizmor==1.33.1"]
 
 [build-system]
-requires = ["uv_build>=0.13.13,<0.14"]
+requires = ["uv_build>=0.13.13,<0.15"]
 build-backend = "uv_build"
